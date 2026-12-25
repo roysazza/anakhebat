@@ -1,0 +1,6 @@
+{
+  "name": "MomDadPintar — Anak Hebat",
+  "description": "Aplikasi pendamping tumbuh kembang anak 0–6 tahun kurikulum MomDadPintar: panduan stimulasi, checklist deteksi dini, kurikulum hebat Islami, grafik berat & tinggi badan, menu makanan bergizi, game edukatif, studio poster berlapis, dan katalog produk digital.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

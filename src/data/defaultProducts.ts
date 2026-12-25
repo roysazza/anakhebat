@@ -1,0 +1,88 @@
+import type { DigitalProduct } from '../types';
+
+export const DEFAULT_DIGITAL_PRODUCTS: DigitalProduct[] = [
+  {
+    id: 'prod_panduan_stimulasi_0_5',
+    title: 'E-Book Panduan Stimulasi Tumbuh Kembang 0–5 Tahun',
+    description:
+      'Panduan praktis Ayah & Bunda berisi parameter perkembangan fisik, kognitif, bahasa, sosial-emosional, tanda waspada, jadwal main harian Senin–Minggu, dan tabel observasi mingguan usia 0–5 tahun.',
+    category: 'E-Book',
+    ageRange: '0–5 Tahun',
+    priceLabel: 'Gratis Member',
+    priceNumeric: 0,
+    resourceUrl: '/assets/aistudio/Panduan_Stimulasi_Anak_0_5_Tahun_834236e2.pdf',
+    badge: 'Terlaris',
+    highlights: [
+      '61 halaman panduan stimulasi lengkap per rentang usia',
+      'Weekly Observation Planner siap cetak',
+      'Template Jadwal Main Harian Pagi–Malam',
+    ],
+    coverTone: 'sky',
+    isPublished: true,
+    createdBy: 'momdadpintar_system',
+    isBundled: true,
+  },
+  {
+    id: 'prod_checklist_deteksi_0_6',
+    title: 'Checklist Milestone Deteksi Dini Anak Usia 0–6 Tahun',
+    description:
+      'Lembar pemantauan lengkap 6 aspek perkembangan (Moral & Nilai Agama, Sosial-Emosional, Bahasa, Kognitif, Fisik/Motorik, dan Seni) untuk mengawal setiap tahapan tumbuh kembang si kecil.',
+    category: 'Planner',
+    ageRange: '0–6 Tahun',
+    priceLabel: 'Gratis Member',
+    priceNumeric: 0,
+    resourceUrl: '/assets/aistudio/Checklist_Deteksi_Tumbuh_Kembang_Anak__Usia_Dini_0___6_Tahun_bcd15b71.pdf',
+    badge: 'Wajib Punya',
+    highlights: [
+      'Mencakup 6 kelompok usia dari 0–1 th hingga 5–6 th',
+      'Terintegrasi nilai moral & pembiasaan ibadah sejak dini',
+      'Format tabel rapi mudah dicentang orang tua',
+    ],
+    coverTone: 'yellow',
+    isPublished: true,
+    createdBy: 'momdadpintar_system',
+    isBundled: true,
+  },
+  {
+    id: 'prod_kurikulum_anak_hebat',
+    title: 'Paket Kurikulum Anak Hebat Islami by MomDadPintar',
+    description:
+      'Bundel kurikulum terpadu anak hebat meliputi Doa-Doa Harian, Dalil Pilihan, Surat-Surat Pendek Juz Amma, Pengetahuan Agama, dan Pengetahuan Umum dalam tampilan visual ramah anak.',
+    category: 'Worksheet',
+    ageRange: '2–6 Tahun',
+    priceLabel: 'Rp 49.000',
+    priceNumeric: 49000,
+    resourceUrl: '/assets/aistudio/Kurikulum_Anak_Hebat_by_Momdadpintar__1___1_.xlsx_-_HOME_d0f949c8.pdf',
+    badge: 'Kurikulum Utama',
+    highlights: [
+      '5 modul inti: Doa, Dalil, Surat Pendek, Agama & Umum',
+      'Dilengkapi ilustrasi ceria untuk stimulasi visual anak',
+      'Cocok untuk homeschooling maupun pendamping PAUD/TK',
+    ],
+    coverTone: 'mint',
+    isPublished: true,
+    createdBy: 'momdadpintar_system',
+    isBundled: true,
+  },
+  {
+    id: 'prod_flashcard_doa_hijaiyah',
+    title: 'Flashcard Doa Harian & Huruf Hijaiyah Ceria (Print-Ready)',
+    description:
+      'Kartu belajar bergambar warna pastel untuk membantu anak usia 1–6 tahun menghafal 20 doa harian dan huruf hijaiyah dengan metode bermain interaktif bersama Ayah dan Bunda.',
+    category: 'Flashcard',
+    ageRange: '1–6 Tahun',
+    priceLabel: 'Rp 35.000',
+    priceNumeric: 35000,
+    resourceUrl: '#studio-kartu',
+    badge: 'Siap Cetak',
+    highlights: [
+      'Desain warna lembut ramah mata anak',
+      'Teks Arab, Latin, dan terjemahan mudah dibaca',
+      'Dapat dikustomisasi di Studio Poster Aplikasi',
+    ],
+    coverTone: 'peach',
+    isPublished: true,
+    createdBy: 'momdadpintar_system',
+    isBundled: true,
+  },
+];

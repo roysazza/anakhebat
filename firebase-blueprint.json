@@ -1,0 +1,402 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun orang tua atau admin MomDadPintar",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["parent", "admin"]
+        },
+        "accessMode": {
+          "type": "string",
+          "enum": ["ANAKHEBAT", "AZZA123"]
+        },
+        "activeChildId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "accessMode", "createdAt", "updatedAt"]
+    },
+    "ChildProfile": {
+      "title": "ChildProfile",
+      "description": "Data profil anak untuk pemantauan tumbuh kembang dan kurikulum",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["L", "P"]
+        },
+        "ageStage": {
+          "type": "string",
+          "enum": ["0-6m", "6-12m", "1-2y", "2-3y", "3-4y", "4-5y", "5-6y"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "birthDate", "gender", "ageStage", "createdAt", "updatedAt"]
+    },
+    "GrowthRecord": {
+      "title": "GrowthRecord",
+      "description": "Catatan pengukuran berat badan, tinggi badan, dan lingkar kepala anak",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "ageMonths": {
+          "type": "number"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "heightCm": {
+          "type": "number"
+        },
+        "headCm": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "childId", "date", "ageMonths", "weightKg", "heightCm", "createdAt"]
+    },
+    "ChecklistProgress": {
+      "title": "ChecklistProgress",
+      "description": "Status pencapaian indikator stimulasi, deteksi dini, dan kurikulum Islami",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["stimulasi", "deteksi", "islami"]
+        },
+        "ageGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "itemKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["done", "A", "B", "C", "learning", "mastered"]
+        },
+        "observedDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "childId", "category", "ageGroup", "itemKey", "status", "updatedAt"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Catatan jadwal bermain harian dan menu nutrisi harian anak",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "completedPlayIds": {
+          "type": "array"
+        },
+        "completedMealIds": {
+          "type": "array"
+        },
+        "customNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "childId", "date", "completedPlayIds", "completedMealIds", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Skor tertinggi dan bintang pencapaian game edukasi anak",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "highScore": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "playsCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "gameKey", "highScore", "stars", "playsCount", "updatedAt"]
+    },
+    "DigitalProduct": {
+      "title": "DigitalProduct",
+      "description": "Produk digital MomDadPintar yang dikelola oleh Admin",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["E-Book", "Worksheet", "Flashcard", "Planner", "Video & Audio"]
+        },
+        "ageRange": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "priceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "priceNumeric": {
+          "type": "number"
+        },
+        "resourceUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "coverTone": {
+          "type": "string",
+          "enum": ["sky", "yellow", "mint", "peach"]
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "ageRange",
+        "priceLabel",
+        "priceNumeric",
+        "resourceUrl",
+        "coverTone",
+        "isPublished",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedPoster": {
+      "title": "SavedPoster",
+      "description": "Poster/kartu belajar SVG berlapis hasil Studio Kreatif Anak",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "svgContent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "theme", "svgContent", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Dokumen profil pengguna terautentikasi"
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildProfile" },
+      "description": "Profil anak milik orang tua"
+    },
+    "/users/{userId}/children/{childId}/growthRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/GrowthRecord" },
+      "description": "Riwayat pengukuran berat badan dan tinggi badan anak"
+    },
+    "/users/{userId}/children/{childId}/checklistProgress/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistProgress" },
+      "description": "Progres checklist stimulasi, deteksi tumbuh kembang, dan kurikulum Islami"
+    },
+    "/users/{userId}/children/{childId}/dailyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Log aktivitas harian dan nutrisi anak"
+    },
+    "/users/{userId}/gameScores/{gameId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Skor permainan edukasi anak"
+    },
+    "/digitalProducts/{productId}": {
+      "schema": { "$ref": "#/entities/DigitalProduct" },
+      "description": "Katalog produk digital MomDadPintar (kelola oleh Admin)"
+    },
+    "/users/{userId}/savedPosters/{posterId}": {
+      "schema": { "$ref": "#/entities/SavedPoster" },
+      "description": "Poster SVG berlapis yang disimpan pengguna"
+    }
+  }
+}

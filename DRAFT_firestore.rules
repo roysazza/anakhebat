@@ -1,0 +1,337 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection validation probe (single document get only)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'roysqaribillamhu@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'accessMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'accessMode', 'activeChildId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['parent', 'admin']
+        && data.accessMode in ['ANAKHEBAT', 'AZZA123']
+        && (!('activeChildId' in data) || isValidId(data.activeChildId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChildProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'birthDate', 'gender', 'ageStage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'birthDate', 'gender', 'ageStage', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidDateString(data.birthDate)
+        && data.gender in ['L', 'P']
+        && data.ageStage in ['0-6m', '6-12m', '1-2y', '2-3y', '3-4y', '4-5y', '5-6y']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGrowthRecord(data, userId, childId) {
+      return data.keys().hasAll(['ownerId', 'childId', 'date', 'ageMonths', 'weightKg', 'heightCm', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'childId', 'date', 'ageMonths', 'weightKg', 'heightCm', 'headCm', 'note', 'createdAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidId(data.childId) && data.childId == childId
+        && isValidDateString(data.date)
+        && data.ageMonths is number && data.ageMonths >= 0 && data.ageMonths <= 84
+        && data.weightKg is number && data.weightKg >= 1 && data.weightKg <= 60
+        && data.heightCm is number && data.heightCm >= 30 && data.heightCm <= 160
+        && (!('headCm' in data) || (data.headCm is number && data.headCm >= 0 && data.headCm <= 70))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChecklistProgress(data, userId, childId) {
+      return data.keys().hasAll(['ownerId', 'childId', 'category', 'ageGroup', 'itemKey', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'childId', 'category', 'ageGroup', 'itemKey', 'status', 'observedDate', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidId(data.childId) && data.childId == childId
+        && data.category in ['stimulasi', 'deteksi', 'islami']
+        && data.ageGroup is string && data.ageGroup.size() >= 1 && data.ageGroup.size() <= 30
+        && data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 120
+        && data.status in ['done', 'A', 'B', 'C', 'learning', 'mastered']
+        && (!('observedDate' in data) || (data.observedDate is string && data.observedDate.size() <= 20))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, childId) {
+      return data.keys().hasAll(['ownerId', 'childId', 'date', 'completedPlayIds', 'completedMealIds', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'childId', 'date', 'completedPlayIds', 'completedMealIds', 'customNote', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidId(data.childId) && data.childId == childId
+        && isValidDateString(data.date)
+        && data.completedPlayIds is list && data.completedPlayIds.size() <= 30
+        && (data.completedPlayIds.size() == 0 || (data.completedPlayIds[0] is string && data.completedPlayIds[0].size() <= 80))
+        && data.completedMealIds is list && data.completedMealIds.size() <= 30
+        && (data.completedMealIds.size() == 0 || (data.completedMealIds[0] is string && data.completedMealIds[0].size() <= 80))
+        && (!('customNote' in data) || (data.customNote is string && data.customNote.size() <= 400))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data, userId) {
+      return data.keys().hasAll(['ownerId', 'gameKey', 'highScore', 'stars', 'playsCount', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'gameKey', 'highScore', 'stars', 'playsCount', 'updatedAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.gameKey is string && data.gameKey.size() >= 1 && data.gameKey.size() <= 50
+        && data.highScore is number && data.highScore >= 0 && data.highScore <= 100000
+        && data.stars is number && data.stars >= 0 && data.stars <= 10000
+        && data.playsCount is number && data.playsCount >= 0 && data.playsCount <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDigitalProduct(data) {
+      return data.keys().hasAll(['title', 'description', 'category', 'ageRange', 'priceLabel', 'priceNumeric', 'resourceUrl', 'coverTone', 'isPublished', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'category', 'ageRange', 'priceLabel', 'priceNumeric', 'resourceUrl', 'badge', 'highlights', 'coverTone', 'isPublished', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1000
+        && data.category in ['E-Book', 'Worksheet', 'Flashcard', 'Planner', 'Video & Audio']
+        && data.ageRange is string && data.ageRange.size() >= 1 && data.ageRange.size() <= 40
+        && data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 40
+        && data.priceNumeric is number && data.priceNumeric >= 0 && data.priceNumeric <= 10000000
+        && data.resourceUrl is string && data.resourceUrl.size() >= 1 && data.resourceUrl.size() <= 500
+        && (!('badge' in data) || (data.badge is string && data.badge.size() <= 40))
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 10 && (data.highlights.size() == 0 || (data.highlights[0] is string && data.highlights[0].size() <= 160))))
+        && data.coverTone in ['sky', 'yellow', 'mint', 'peach']
+        && data.isPublished is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedPoster(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'theme', 'svgContent', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'theme', 'svgContent', 'createdAt'])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.theme is string && data.theme.size() >= 1 && data.theme.size() <= 60
+        && data.svgContent is string && data.svgContent.size() >= 1 && data.svgContent.size() <= 200000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Admins collection (read own status; managed via Firebase Console / existing admin)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'parent' || isAdmin());
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accessMode', 'activeChildId', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Children Subcollection
+      match /children/{childId} {
+        allow get: if isValidId(userId) && isValidId(childId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(childId)
+          && isOwner(userId)
+          && isValidChildProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(childId)
+          && isValidChildProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'birthDate', 'gender', 'ageStage', 'notes', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(childId) && (isOwner(userId) || isAdmin());
+
+        // Growth Records Subcollection
+        match /growthRecords/{recordId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidId(recordId) && (isOwner(userId) || isAdmin());
+          allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+          allow create: if isValidId(userId) && isValidId(childId) && isValidId(recordId)
+            && isOwner(userId)
+            && isValidGrowthRecord(incoming(), userId, childId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+          allow update: if isValidId(userId) && isValidId(childId) && isValidId(recordId)
+            && isValidGrowthRecord(incoming(), userId, childId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().childId == existing().childId
+            && incoming().createdAt == existing().createdAt
+            && (
+              isAdmin() ||
+              (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'ageMonths', 'weightKg', 'heightCm', 'headCm', 'note']))
+            );
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidId(recordId) && (isOwner(userId) || isAdmin());
+        }
+
+        // Checklist Progress Subcollection
+        match /checklistProgress/{itemId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+          allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+          allow create: if isValidId(userId) && isValidId(childId) && isValidId(itemId)
+            && isOwner(userId)
+            && isValidChecklistProgress(incoming(), userId, childId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+          allow update: if isValidId(userId) && isValidId(childId) && isValidId(itemId)
+            && isValidChecklistProgress(incoming(), userId, childId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().childId == existing().childId
+            && incoming().updatedAt == request.time
+            && (
+              isAdmin() ||
+              (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'observedDate', 'updatedAt']))
+            );
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        }
+
+        // Daily Logs Subcollection
+        match /dailyLogs/{logId} {
+          allow get: if isValidId(userId) && isValidId(childId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+          allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+          allow create: if isValidId(userId) && isValidId(childId) && isValidId(logId)
+            && isOwner(userId)
+            && isValidDailyLog(incoming(), userId, childId)
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/children/$(childId));
+          allow update: if isValidId(userId) && isValidId(childId) && isValidId(logId)
+            && isValidDailyLog(incoming(), userId, childId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().childId == existing().childId
+            && incoming().date == existing().date
+            && incoming().updatedAt == request.time
+            && (
+              isAdmin() ||
+              (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['completedPlayIds', 'completedMealIds', 'customNote', 'updatedAt']))
+            );
+          allow delete: if isValidId(userId) && isValidId(childId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        }
+      }
+
+      // Game Scores Subcollection
+      match /gameScores/{gameId} {
+        allow get: if isValidId(userId) && isValidId(gameId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(gameId)
+          && isOwner(userId)
+          && isValidGameScore(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(gameId)
+          && isValidGameScore(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().gameKey == existing().gameKey
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['highScore', 'stars', 'playsCount', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(gameId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Saved Layered Posters Subcollection
+      match /savedPosters/{posterId} {
+        allow get: if isValidId(userId) && isValidId(posterId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && (request.auth.uid == userId || isAdmin()) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(posterId)
+          && isOwner(userId)
+          && isValidSavedPoster(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(posterId)
+          && isValidSavedPoster(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'theme', 'svgContent']))
+          );
+        allow delete: if isValidId(userId) && isValidId(posterId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Digital Products Catalog (Public read for published items; Admin write)
+    match /digitalProducts/{productId} {
+      allow get: if isValidId(productId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidDigitalProduct(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidDigitalProduct(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+  }
+}
