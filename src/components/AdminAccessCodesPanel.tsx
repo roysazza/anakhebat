@@ -84,6 +84,13 @@ export const AdminAccessCodesPanel: React.FC<AdminAccessCodesPanelProps> = ({
         const res = await fetch('/api/admin/access-codes', {
           headers: { Authorization: `Bearer ${token}` },
         });
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          setErrorMsg(
+            'API pengelola kode akses (/api/admin/access-codes) belum aktif di hosting ini.'
+          );
+          return;
+        }
         const data = await res.json();
         if (res.status === 401) {
           onAdminTokenChange('');
@@ -124,6 +131,11 @@ export const AdminAccessCodesPanel: React.FC<AdminAccessCodesPanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: unlockInput }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setUnlockError('API verifikasi admin (/api/admin/unlock) belum aktif di hosting ini.');
+        return;
+      }
       const data = await res.json();
       if (!res.ok || !data.adminToken) {
         setUnlockError(data.error || 'Kode verifikasi admin tidak sesuai.');

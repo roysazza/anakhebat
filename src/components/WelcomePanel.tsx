@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CheckSquare,
+  Copy,
   Eye,
   EyeOff,
   Gamepad2,
@@ -175,15 +176,29 @@ export const WelcomePanel: React.FC<WelcomePanelProps> = ({
   const [verifying, setVerifying] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [unauthorizedHost, setUnauthorizedHost] = useState('');
+  const [copiedHost, setCopiedHost] = useState(false);
   const [verifiedInfo, setVerifiedInfo] = useState<{
     role: UserRole;
     accessMode: AccessMode;
     label: string;
   } | null>(null);
 
+  const handleCopyHost = async () => {
+    if (!unauthorizedHost) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedHost);
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
   const handleVerifyAndEnter = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setUnauthorizedHost('');
     setVerifying(true);
     try {
       const res = await fetch('/api/auth/verify-code', {
@@ -191,6 +206,14 @@ export const WelcomePanel: React.FC<WelcomePanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: accessCode }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setErrorMsg(
+          'Server verifikasi kode (/api) belum aktif di hosting ini. Jika aplikasi di-deploy sebagai situs statis di Vercel, jalankan backend server.ts pada host Node.js (mis. Cloud Run/Render/Railway) atau gunakan Publish langsung.'
+        );
+        setVerifiedInfo(null);
+        return;
+      }
       const data = await res.json();
       if (!res.ok || !data.valid) {
         setErrorMsg(data.message || 'Kode akses tidak valid.');
@@ -208,7 +231,7 @@ export const WelcomePanel: React.FC<WelcomePanelProps> = ({
         typeof data.adminToken === 'string' ? data.adminToken : undefined
       );
     } catch {
-      setErrorMsg('Gagal memverifikasi kode akses. Periksa koneksi Anda.');
+      setErrorMsg('Gagal memverifikasi kode akses. Periksa koneksi Anda atau pastikan server aktif.');
     } finally {
       setVerifying(false);
     }
@@ -216,12 +239,29 @@ export const WelcomePanel: React.FC<WelcomePanelProps> = ({
 
   const handleGoogleClick = async () => {
     setErrorMsg('');
+    setUnauthorizedHost('');
     setSigningIn(true);
     try {
       await onGoogleSignIn();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-      setErrorMsg(msg);
+      const rawMsg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/unauthorized-domain' || rawMsg.includes('auth/unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setUnauthorizedHost(host);
+        setErrorMsg(
+          `Domain "${host}" belum diizinkan di Firebase Authentication. Tambahkan domain ini ke Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked' || rawMsg.includes('auth/popup-blocked')) {
+        setErrorMsg('Jendela login Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba lagi.');
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        rawMsg.includes('auth/popup-closed-by-user')
+      ) {
+        setErrorMsg('Login Google dibatalkan sebelum selesai.');
+      } else {
+        setErrorMsg(rawMsg);
+      }
     } finally {
       setSigningIn(false);
     }
@@ -402,9 +442,21 @@ export const WelcomePanel: React.FC<WelcomePanelProps> = ({
                   </div>
 
                   {errorMsg && (
-                    <p className="text-xs font-semibold text-[#BE123C] bg-[#FFF1F2] border border-[#FECDD3] rounded-xl px-3.5 py-2.5">
-                      {errorMsg}
-                    </p>
+                    <div className="text-xs font-semibold text-[#BE123C] bg-[#FFF1F2] border border-[#FECDD3] rounded-xl px-3.5 py-2.5 space-y-2">
+                      <p className="leading-relaxed">{errorMsg}</p>
+                      {unauthorizedHost && (
+                        <button
+                          type="button"
+                          onClick={handleCopyHost}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#FDA4AF] text-[#BE123C] hover:bg-[#FFE4E6] text-[11px] font-bold cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>
+                            {copiedHost ? 'Domain disalin!' : `Salin Domain: ${unauthorizedHost}`}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   {verifiedInfo && (
